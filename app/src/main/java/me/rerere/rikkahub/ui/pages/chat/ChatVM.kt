@@ -117,7 +117,7 @@ class ChatVM(
 
     @OptIn(FlowPreview::class)
     private fun launchDraftSync() = viewModelScope.launch {
-        chatService.initializeConversation(_conversationId, assistantId?.let { Uuid.parse(it) })
+        chatService.initializeConversation(_conversationId, assistantId = assistantId?.let { Uuid.parse(it) })
         draftRestored.complete(restoreDraft())
         launch {
             chatService.conversationDeletedFlow.collect { id ->

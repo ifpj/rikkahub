@@ -318,20 +318,28 @@ class ChatService(
     fun isConversationPersisted(conversationId: Uuid): Boolean =
         sessionManager.snapshot().firstOrNull { it.id == conversationId }?.existsInDatabase ?: true
 
-    /**
-     * 加载会话并把当前助手切成会话所属的助手。
-     * 会话还不存在时用 [assistantId] 新建（为空则用当前助手）：显式传入，避免其他会话初始化时并发改了当前助手。
-     */
-    suspend fun initializeConversation(conversationId: Uuid, assistantId: Uuid? = null) {
-        withLoadedSession(conversationId, newConversationAssistantId = assistantId) { session ->
-            settingsStore.selectAssistant(session.state.value.assistantId)
+    suspend fun initializeConversation(
+        conversationId: Uuid,
+        selectionTarget: AssistantSelectionTarget = AssistantSelectionTarget.APP,
+        assistantId: Uuid? = null,
+    ) {
+        sessionManager.withSession(conversationId) { session ->
+            ensureInitialized(session, selectionTarget, assistantId)
+            when (selectionTarget) {
+                AssistantSelectionTarget.APP -> settingsStore.selectAssistant(session.state.value.assistantId)
+                AssistantSelectionTarget.WEB -> settingsStore.updateWebAssistant(session.state.value.assistantId)
+            }
         }
     }
 
-    private suspend fun ensureInitialized(session: ConversationSession) {
+    private suspend fun ensureInitialized(
+        session: ConversationSession,
+        selectionTarget: AssistantSelectionTarget = AssistantSelectionTarget.APP,
+        assistantId: Uuid? = null,
+    ) {
         session.initialize(
             load = { loadConversation(session.id) },
-            create = { newConversation(session.id) },
+            create = { newConversation(session.id, assistantId, selectionTarget) },
         )
     }
 
@@ -352,10 +360,18 @@ class ChatService(
         block(session)
     }
 
-    // 带上助手的预设消息；[assistantId] 为空或助手已被删除时用当前助手
-    private suspend fun newConversation(conversationId: Uuid, assistantId: Uuid? = null): Conversation {
-        val settings = settingsStore.awaitLoaded()
-        val assistant = assistantId?.let { settings.getAssistantById(it) } ?: settings.getCurrentAssistant()
+    // 新建对话, 并添加预设消息
+    private suspend fun newConversation(
+        conversationId: Uuid,
+        assistantId: Uuid? = null,
+        selectionTarget: AssistantSelectionTarget = AssistantSelectionTarget.APP,
+    ): Conversation {
+        val appSettings = settingsStore.awaitLoaded()
+        val currentSettings = when (selectionTarget) {
+            AssistantSelectionTarget.APP -> appSettings
+            AssistantSelectionTarget.WEB -> settingsStore.webSettingsFlow.first()
+        }
+        val assistant = assistantId?.let { currentSettings.getAssistantById(it) } ?: currentSettings.getCurrentAssistant()
         return Conversation.ofId(
             id = conversationId,
             assistantId = assistant.id,
@@ -1576,3 +1592,7 @@ class ChatService(
 // 一批工具按顺序执行，最后一个有了结果就是都执行完了；模型开始回复后末尾是新内容，不再成立
 private fun UIMessage.endsWithExecutedTool(): Boolean =
     (parts.lastOrNull() as? UIMessagePart.Tool)?.isExecuted == true
+enum class AssistantSelectionTarget {
+    APP,
+    WEB,
+}
