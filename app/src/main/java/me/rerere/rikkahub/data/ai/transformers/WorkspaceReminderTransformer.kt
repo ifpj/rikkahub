@@ -216,8 +216,8 @@ private fun buildWorkspacePrompt(
     )
     appendLine("  - `workspace_shell`: run shell commands (the files area is mounted at /workspace).")
     appendLine(
-        "  - When `workspace_shell` returns `status=running`, use `workspace_shell_wait` with its session ID " +
-            "until it completes. Use `workspace_shell_write` to send stdin, close stdin, or terminate it."
+        "  - Long-running shell commands are followed automatically. Use `workspace_shell_write` to send stdin, " +
+            "Ctrl+C, EOF, resize the PTY, or terminate a session when necessary."
     )
     val storageMounts = workspace.storageMountList()
     if (storageMounts.isNotEmpty()) {
@@ -233,6 +233,7 @@ private fun buildWorkspacePrompt(
             "  These directories are on Android shared storage, which supports neither symbolic nor hard links. Never run `ln` there: a failed hard link renames the original file to a hidden `.l2s.*` file. Tools that create links (such as git, which hard-links object files, or package managers) can break there, so run them in `/workspace` and copy the results back."
         )
     }
+    appendLine("  - Set `workspace_shell.auto_wait=false` when starting a command that needs interactive input.")
     appendLine("- Prefer `workspace_shell` for tasks that standard Unix tools handle well, and prefer `workspace_edit_file` for targeted edits over rewriting whole files.")
     appendLine("- The skills directory is mounted at `/skills`. Each skill is a subdirectory `/skills/<skill-name>/` containing a `SKILL.md` (with `name` and `description` frontmatter) plus any supporting files. Read a skill's `SKILL.md` before using it, and follow its instructions.")
     appendLine("- Built-in skills shipped with the app are mounted at `/builtin_skills/<skill-name>/` with the same layout. Treat `/builtin_skills` as READ-ONLY: you may read files and run scripts there, but never modify, overwrite, or delete anything. A skill in `/skills` with the same name overrides the built-in one.")
