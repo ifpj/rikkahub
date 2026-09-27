@@ -10,6 +10,7 @@ import me.rerere.rikkahub.data.db.migrations.Migration_13_14
 import me.rerere.rikkahub.data.db.migrations.Migration_14_15
 import me.rerere.rikkahub.data.db.migrations.Migration_15_16
 import me.rerere.rikkahub.data.db.migrations.Migration_27_28
+import me.rerere.rikkahub.data.db.migrations.Migration_25_26
 import me.rerere.rikkahub.data.db.migrations.Migration_30_31
 import me.rerere.rikkahub.data.db.migrations.Migration_32_33
 import me.rerere.rikkahub.data.db.migrations.Migration_34_35
@@ -27,6 +28,7 @@ internal object AppDatabaseFactory {
                 Migration_13_14,
                 Migration_14_15,
                 Migration_15_16,
+                Migration_25_26,
                 Migration_27_28,
                 Migration_30_31,
                 Migration_32_33,
