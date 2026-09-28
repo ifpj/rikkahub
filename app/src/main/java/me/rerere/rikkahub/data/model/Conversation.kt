@@ -41,6 +41,8 @@ data class Conversation(
     // 列表查询带出的最后一条消息摘要，只读；保存时会按 messageNodes 重新计算，不读这个字段
     @Transient
     val preview: String = "",
+    @Transient
+    val isTemporary: Boolean = false,
 ) {
     val files: List<Uri>
         get() = messageNodes
