@@ -1978,4 +1978,5 @@
   <string name="media_creation_page_add_reference_image">新增參考圖片</string>
   <string name="setting_provider_page_remove_provider_override">移除提供商覆寫</string>
   <string name="error_card_copy_message">複製錯誤訊息</string>
+  <string name="chat_page_temporary_chat_hint">臨時對話不會顯示在歷史記錄中，離開後將被刪除。</string>
 </resources>

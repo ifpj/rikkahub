@@ -1992,4 +1992,5 @@
   <string name="media_creation_page_add_reference_image">Add reference image</string>
   <string name="setting_provider_page_remove_provider_override">Remove provider override</string>
   <string name="error_card_copy_message">Copy error message</string>
+  <string name="chat_page_temporary_chat_hint">Temporary chats are not saved to history and are deleted when you leave.</string>
 </resources>

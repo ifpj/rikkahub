@@ -1976,4 +1976,5 @@
   <string name="media_creation_page_add_reference_image">Добавить референсное изображение</string>
   <string name="setting_provider_page_remove_provider_override">Удалить переопределение провайдера</string>
   <string name="error_card_copy_message">Копировать сообщение об ошибке</string>
+  <string name="chat_page_temporary_chat_hint">Временный чат не сохраняется в истории и удаляется при выходе.</string>
 </resources>

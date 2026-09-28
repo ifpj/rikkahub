@@ -1976,4 +1976,5 @@ mDNS 주소: .local 호스트네임을 사용하며, IP를 몰라도 같은 네�
   <string name="media_creation_page_add_reference_image">참조 이미지 추가</string>
   <string name="setting_provider_page_remove_provider_override">제공자 재정의 제거</string>
   <string name="error_card_copy_message">오류 메시지 복사</string>
+  <string name="chat_page_temporary_chat_hint">임시 채팅은 기록에 표시되지 않으며 나가면 삭제됩니다.</string>
 </resources>

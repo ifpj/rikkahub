@@ -1966,4 +1966,5 @@
   <string name="media_creation_page_add_reference_image">إضافة صورة مرجعية</string>
   <string name="setting_provider_page_remove_provider_override">إزالة تجاوز المزوّد</string>
   <string name="error_card_copy_message">نسخ رسالة الخطأ</string>
+  <string name="chat_page_temporary_chat_hint">لا تظهر المحادثات المؤقتة في السجل وتُحذف عند المغادرة.</string>
 </resources>
