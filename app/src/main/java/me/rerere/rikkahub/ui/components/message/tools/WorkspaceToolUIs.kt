@@ -331,7 +331,7 @@ object ShellToolUI : ToolUIRenderer {
 
     // 标题换成 description 后命令要在摘要里露出来, 等待审批时用户才看得到要执行什么
     override fun hasSummary(context: ToolUIContext): Boolean =
-        context.content != null || descriptionOf(context) != null
+        context.content?.jsonObjectOrNull?.containsKey("stdout") == true || descriptionOf(context) != null
 
     @Composable
     override fun Summary(context: ToolUIContext) {
@@ -380,7 +380,7 @@ object ShellToolUI : ToolUIRenderer {
     @Composable
     override fun Preview(context: ToolUIContext, onDismissRequest: () -> Unit) {
         val content = context.content
-        if (content == null) {
+        if (content == null || content.jsonObjectOrNull?.containsKey("stdout") != true) {
             DefaultToolPreview(context = context)
             return
         }
