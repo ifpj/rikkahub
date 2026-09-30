@@ -247,9 +247,13 @@ class WorkspaceManager(
         timeoutMillis: Long = DEFAULT_COMMAND_TIMEOUT_MS,
         stdin: ByteArray? = null,
         shellCompatibilityMode: Boolean = false,
+        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceCommandResult {
         return shellRunner.execute(
-            createShellContext(root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode)
+            createShellContext(
+                root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode,
+                additionalBindMounts = additionalBindMounts,
+            )
         )
     }
 
@@ -262,6 +266,8 @@ class WorkspaceManager(
         yieldMillis: Long = DEFAULT_SESSION_YIELD_MS,
         terminalRows: Int = DEFAULT_TERMINAL_ROWS,
         terminalColumns: Int = DEFAULT_TERMINAL_COLUMNS,
+        shellCompatibilityMode: Boolean = false,
+        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceShellSessionResult {
         val context = createShellContext(
             root = root,
@@ -272,6 +278,8 @@ class WorkspaceManager(
             usePty = true,
             terminalRows = terminalRows,
             terminalColumns = terminalColumns,
+            shellCompatibilityMode = shellCompatibilityMode,
+            additionalBindMounts = additionalBindMounts,
         )
         val sessionId = UUID.randomUUID().toString()
         val session = synchronized(shellSessionsLock) {
@@ -357,6 +365,7 @@ class WorkspaceManager(
         usePty: Boolean = false,
         terminalRows: Int = DEFAULT_TERMINAL_ROWS,
         terminalColumns: Int = DEFAULT_TERMINAL_COLUMNS,
+        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceShellContext {
         require(command.isNotBlank()) { "Command is required" }
         requireMountsAvailable(extraMounts)

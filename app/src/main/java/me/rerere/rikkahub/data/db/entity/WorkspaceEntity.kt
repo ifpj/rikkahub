@@ -51,6 +51,8 @@ data class WorkspaceEntity(
     // 挂载进 Rootfs 的共享存储目录 (WorkspaceStorageMount 列表的 JSON), 只对本地工作区生效
     @ColumnInfo("storage_mounts", defaultValue = "[]")
     val storageMounts: String = "[]",
+    @ColumnInfo("mount_shared_storage", defaultValue = "0")
+    val mountSharedStorage: Boolean = false,
 ) {
     fun isSsh(): Boolean = type == WorkspaceType.SSH.name
 
