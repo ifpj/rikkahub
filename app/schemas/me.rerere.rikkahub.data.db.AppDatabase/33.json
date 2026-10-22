@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 33,
-    "identityHash": "4f4fdab22c6285532d14f7736323b104",
+    "identityHash": "52a46087d1b11e80b6fd713cfa6884a3",
     "entities": [
       {
         "tableName": "ConversationEntity",
@@ -280,14 +280,13 @@
         },
         "indices": [
           {
-            "name": "index_message_node_conversation_id_node_index",
+            "name": "index_message_node_conversation_id",
             "unique": false,
             "columnNames": [
-              "conversation_id",
-              "node_index"
+              "conversation_id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_message_node_conversation_id_node_index` ON `${TABLE_NAME}` (`conversation_id`, `node_index`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_message_node_conversation_id` ON `${TABLE_NAME}` (`conversation_id`)"
           }
         ],
         "foreignKeys": [
@@ -474,7 +473,7 @@
       },
       {
         "tableName": "workspaces",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `root` TEXT NOT NULL, `shell_status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_access_at` INTEGER, `tool_approvals` TEXT NOT NULL DEFAULT '{}', `shell_compatibility_mode` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'LOCAL', `ssh_config` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `root` TEXT NOT NULL, `shell_status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `last_access_at` INTEGER, `tool_approvals` TEXT NOT NULL DEFAULT '{}', `shell_compatibility_mode` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'LOCAL', `ssh_config` TEXT, `mount_shared_storage` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -542,6 +541,13 @@
             "fieldPath": "sshConfig",
             "columnName": "ssh_config",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mountSharedStorage",
+            "columnName": "mount_shared_storage",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -1023,7 +1029,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4f4fdab22c6285532d14f7736323b104')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '52a46087d1b11e80b6fd713cfa6884a3')"
     ]
   }
 }

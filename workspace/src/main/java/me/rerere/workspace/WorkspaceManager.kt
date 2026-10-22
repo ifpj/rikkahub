@@ -18,6 +18,12 @@ class WorkspaceManager(
     private val shellSessions = mutableMapOf<String, ManagedShellSession>()
     private val shellSessionsLock = Any()
 
+    val layout = WorkspaceLayout(
+        workspaceDir = ROOTFS_WORKSPACE_DIR,
+        writableRoots = listOf(ROOTFS_WORKSPACE_DIR, "/tmp") +
+            bindMounts.filter { it.writable }.map { it.target.trimEnd('/') },
+    )
+
     init {
         baseDir.mkdirs()
     }
@@ -251,7 +257,12 @@ class WorkspaceManager(
     ): WorkspaceCommandResult {
         return shellRunner.execute(
             createShellContext(
-                root, command, cwd, timeoutMillis, stdin, shellCompatibilityMode,
+                root,
+                command,
+                cwd,
+                timeoutMillis,
+                stdin,
+                shellCompatibilityMode,
                 additionalBindMounts = additionalBindMounts,
             )
         )
@@ -281,6 +292,15 @@ class WorkspaceManager(
             shellCompatibilityMode = shellCompatibilityMode,
             additionalBindMounts = additionalBindMounts,
         )
+        return startCommandSession(root, yieldMillis) { shellRunner.start(context) }
+    }
+
+    /** Retains local or remote command processes with the same incremental session semantics. */
+    fun startCommandSession(
+        root: String,
+        yieldMillis: Long,
+        start: () -> WorkspaceShellProcess,
+    ): WorkspaceShellSessionResult {
         val sessionId = UUID.randomUUID().toString()
         val session = synchronized(shellSessionsLock) {
             cleanupShellSessionsLocked()
@@ -291,7 +311,7 @@ class WorkspaceManager(
             ManagedShellSession(
                 id = sessionId,
                 root = root,
-                process = shellRunner.start(context),
+                process = start(),
                 lastAccessAt = System.currentTimeMillis(),
             ).also { shellSessions[sessionId] = it }
         }
