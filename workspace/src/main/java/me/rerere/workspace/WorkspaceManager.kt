@@ -18,11 +18,7 @@ class WorkspaceManager(
     private val shellSessions = mutableMapOf<String, ManagedShellSession>()
     private val shellSessionsLock = Any()
 
-    val layout = WorkspaceLayout(
-        workspaceDir = ROOTFS_WORKSPACE_DIR,
-        writableRoots = listOf(ROOTFS_WORKSPACE_DIR, "/tmp") +
-            bindMounts.filter { it.writable }.map { it.target.trimEnd('/') },
-    )
+    val layout: WorkspaceLayout get() = layout()
 
     init {
         baseDir.mkdirs()
@@ -253,7 +249,7 @@ class WorkspaceManager(
         timeoutMillis: Long = DEFAULT_COMMAND_TIMEOUT_MS,
         stdin: ByteArray? = null,
         shellCompatibilityMode: Boolean = false,
-        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
+        extraMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceCommandResult {
         return shellRunner.execute(
             createShellContext(
@@ -263,7 +259,7 @@ class WorkspaceManager(
                 timeoutMillis,
                 stdin,
                 shellCompatibilityMode,
-                additionalBindMounts = additionalBindMounts,
+                extraMounts = extraMounts,
             )
         )
     }
@@ -274,7 +270,7 @@ class WorkspaceManager(
         cwd: String,
         id: String,
         shellCompatibilityMode: Boolean = false,
-        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
+        extraMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceBackgroundCommand = shellRunner.startBackground(
         createShellContext(
             root,
@@ -283,7 +279,7 @@ class WorkspaceManager(
             0,
             null,
             shellCompatibilityMode,
-            additionalBindMounts = additionalBindMounts
+            extraMounts = extraMounts
         ),
         id,
     )
@@ -298,7 +294,7 @@ class WorkspaceManager(
         terminalRows: Int = DEFAULT_TERMINAL_ROWS,
         terminalColumns: Int = DEFAULT_TERMINAL_COLUMNS,
         shellCompatibilityMode: Boolean = false,
-        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
+        extraMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceShellSessionResult {
         val context = createShellContext(
             root = root,
@@ -310,7 +306,7 @@ class WorkspaceManager(
             terminalRows = terminalRows,
             terminalColumns = terminalColumns,
             shellCompatibilityMode = shellCompatibilityMode,
-            additionalBindMounts = additionalBindMounts,
+            extraMounts = extraMounts,
         )
         return startCommandSession(root, yieldMillis) { shellRunner.start(context) }
     }
@@ -405,7 +401,7 @@ class WorkspaceManager(
         usePty: Boolean = false,
         terminalRows: Int = DEFAULT_TERMINAL_ROWS,
         terminalColumns: Int = DEFAULT_TERMINAL_COLUMNS,
-        additionalBindMounts: List<WorkspaceBindMount> = emptyList(),
+        extraMounts: List<WorkspaceBindMount> = emptyList(),
     ): WorkspaceShellContext {
         require(command.isNotBlank()) { "Command is required" }
         requireMountsAvailable(extraMounts)

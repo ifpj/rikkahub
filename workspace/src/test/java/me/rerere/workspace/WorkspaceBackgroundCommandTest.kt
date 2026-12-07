@@ -32,7 +32,7 @@ class WorkspaceBackgroundCommandTest {
         val manager = WorkspaceManager(temp.newFolder("workspaces"), shellRunner = runner)
         manager.ensureWorkspace("one")
         val mount = WorkspaceBindMount(temp.newFolder("shared"), "/storage/emulated/10")
-        val backend = manager.backend("one", shellCompatibilityMode = true, additionalBindMounts = listOf(mount))
+        val backend = manager.backend("one", shellCompatibilityMode = true, extraMounts = listOf(mount))
 
         val command = backend.startBackgroundCommand("printf ready", "", "task")
 

@@ -154,6 +154,7 @@ class ChatVM(
 
     /** 返回是否恢复出了草稿 */
     private suspend fun restoreDraft(): Boolean {
+        if (conversation.value.isTemporary) return false
         val draft = draftStore.load(_conversationId) ?: return false
         if (!inputState.isEmpty() || inputState.isEditing()) return false
         val editingId = draft.editingMessageId
@@ -198,6 +199,8 @@ class ChatVM(
     }
 
     private suspend fun saveDraft(draft: ChatDraft) {
+        // Temporary chats must not acquire disk-backed input history through upstream draft sync.
+        if (conversation.value.isTemporary) return
         if (draft == savedDraft) return
         draftStore.save(_conversationId, draft)
         savedDraft = draft
@@ -207,13 +210,13 @@ class ChatVM(
     private fun flushDraft() {
         if (!draftRestored.isCompleted) return
         val draft = inputState.toDraft()
-        // 没落库的新会话只有“启动时打开上次的会话”才回得去；IM 模式启动进首页，列表里也没有它
-        val reachable = chatService.isConversationPersisted(_conversationId) ||
+        // 没落库的新会话只有“启动时打开上次的会话”才回得去
+        val reachable = !conversation.value.isTemporary && (chatService.isConversationPersisted(_conversationId) ||
             (
                 !context.readBooleanPreference(IM_MODE_PREFERENCE, false) &&
                     !context.readBooleanPreference("create_new_conversation_on_start", true) &&
                     context.readStringPreference("lastConversationId") == _conversationId.toString()
-                )
+                ))
         appScope.launch {
             if (reachable) {
                 saveDraft(draft)
@@ -417,6 +420,11 @@ class ChatVM(
     fun setTemporaryConversation(enabled: Boolean) {
         if (chatService.setTemporaryConversation(_conversationId, enabled)) {
             context.writeStringPreference("lastConversationId", if (enabled) null else _conversationId.toString())
+            if (enabled) appScope.launch {
+                // Remove only the saved draft; its live attachments still belong to this temporary chat.
+                draftStore.save(_conversationId, ChatDraft())
+                savedDraft = ChatDraft()
+            }
         }
     }
 

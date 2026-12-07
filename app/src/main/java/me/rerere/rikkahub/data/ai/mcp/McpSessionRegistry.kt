@@ -113,7 +113,10 @@ internal class McpSessionRegistry(
         configs.filterIsInstance<McpServerConfig.SseTransportServer>()
             .filter { it.commonOptions.enable }
             .forEach { legacy ->
-                statusStore.update(legacy.id, McpStatus.Error("Standalone SSE is no longer supported; use Streamable HTTP"))
+                statusStore.update(
+                    legacy.id,
+                    McpStatus.Error("Standalone SSE is no longer supported; use Streamable HTTP")
+                )
             }
 
         activeConfigs.values.forEach { newConfig ->

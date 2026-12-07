@@ -288,6 +288,19 @@ class WorkspaceDetailVM(
         }
     }
 
+    fun setMountSharedStorage(enabled: Boolean) {
+        viewModelScope.launch {
+            try {
+                repository.setMountSharedStorage(id, enabled)
+                _state.update { it.copy(workspace = repository.getById(id)) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _settingsError.value = error.message.orEmpty()
+            }
+        }
+    }
+
     fun setStorageMounts(mounts: List<WorkspaceStorageMount>) {
         viewModelScope.launch {
             try {

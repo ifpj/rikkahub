@@ -361,8 +361,8 @@ object ShellToolUI : ToolUIRenderer {
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            if (content != null) content?.let { ShellExitStatus(it, MaterialTheme.typography.labelSmall) }
-            if (combined.isNotEmpty()) {
+            content?.let { ShellExitStatus(it, MaterialTheme.typography.labelSmall) }
+            if (displayOutput.isNotEmpty()) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()

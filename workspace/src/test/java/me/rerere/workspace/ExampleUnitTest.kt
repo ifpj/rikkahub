@@ -37,8 +37,8 @@ class ExampleUnitTest {
         manager.ensureWorkspace("enabled")
         manager.ensureWorkspace("disabled")
 
-        manager.executeCommand("enabled", "ls ${mount.target}", additionalBindMounts = listOf(mount))
-        manager.startCommandSession("enabled", "ls ${mount.target}", additionalBindMounts = listOf(mount))
+        manager.executeCommand("enabled", "ls ${mount.target}", extraMounts = listOf(mount))
+        manager.startCommandSession("enabled", "ls ${mount.target}", extraMounts = listOf(mount))
         manager.executeCommand("disabled", "ls ${mount.target}")
         assertEquals(listOf(mount), contexts[0].bindMounts)
         assertEquals(listOf(mount), contexts[1].bindMounts)

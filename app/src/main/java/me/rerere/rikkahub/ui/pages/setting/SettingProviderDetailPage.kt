@@ -522,7 +522,7 @@ private fun ModelList(
             value.copy(loading = false, error = e)
         }
     }
-    val upstreamModelIds = remember(modelList) { modelList.map { it.modelId }.toSet() }
+    val upstreamModelIds = remember(remoteModels.models) { remoteModels.models.map { it.modelId }.toSet() }
     val staleModels = remember(providerSetting, upstreamModelIds) {
         if (upstreamModelIds.isEmpty()) emptyList()
         else providerSetting.models.filter { it.modelId !in upstreamModelIds }

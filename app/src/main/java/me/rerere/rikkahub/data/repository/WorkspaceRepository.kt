@@ -254,7 +254,7 @@ class WorkspaceRepository(
         if (workspace.isSsh()) {
             workspace.sshSettings()?.let { SshWorkspaceBackend.layoutOf(it.remoteDir) }
         } else {
-            manager.layout(workspace.extraBindMounts())
+            manager.layout(sharedStorageMounts(workspace))
         }
     }
 
@@ -424,7 +424,7 @@ class WorkspaceRepository(
                 terminalRows = terminalRows,
                 terminalColumns = terminalColumns,
                 shellCompatibilityMode = workspace.shellCompatibilityMode,
-                additionalBindMounts = sharedStorageMounts(workspace),
+                extraMounts = sharedStorageMounts(workspace),
             )
         }
     }
@@ -508,7 +508,11 @@ class WorkspaceRepository(
         }
 
     private fun sharedStorageMounts(workspace: WorkspaceEntity): List<WorkspaceBindMount> =
-        WorkspaceSharedStorage.bindMounts(context, workspace.mountSharedStorage, manager.linuxDir(workspace.root))
+        (workspace.extraBindMounts() + WorkspaceSharedStorage.bindMounts(
+            context,
+            workspace.mountSharedStorage,
+            manager.linuxDir(workspace.root)
+        )).distinctBy { it.target }
 
     private fun SshWorkspaceSettings.toConnectionConfig() = SshConnectionConfig(
         host = host,

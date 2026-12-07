@@ -79,7 +79,12 @@ internal class RmcpClient private constructor(
                 "Legacy standalone SSE transport is no longer supported; use Streamable HTTP"
             }
             val headers = config.resolvedHeaders().map { (name, value) ->
-                JsonArray(listOf(kotlinx.serialization.json.JsonPrimitive(name), kotlinx.serialization.json.JsonPrimitive(value)))
+                JsonArray(
+                    listOf(
+                        kotlinx.serialization.json.JsonPrimitive(name),
+                        kotlinx.serialization.json.JsonPrimitive(value)
+                    )
+                )
             }
             val closed = CompletableDeferred<Unit>()
             val callback = object : RmcpCloseCallback {
@@ -89,7 +94,10 @@ internal class RmcpClient private constructor(
             }
             RmcpClient(
                 RmcpNative.connect(
-                    config.url, config.commonOptions.name, JsonArray(headers).toString(), trustedCertificates,
+                    config.url,
+                    config.commonOptions.name,
+                    JsonArray(headers).toString(),
+                    trustedCertificates,
                     callback,
                 ),
                 closed,
