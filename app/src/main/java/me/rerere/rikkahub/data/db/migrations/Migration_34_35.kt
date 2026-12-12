@@ -26,29 +26,39 @@ val Migration_34_35 = object : Migration(34, 35) {
         Log.i(TAG, "migrate: start migrate from 34 to 35 (conversation preview)")
         DatabaseMigrationTracker.onMigrationStart(34, 35)
         try {
-            db.execSQL("ALTER TABLE `ConversationEntity` ADD COLUMN `preview` TEXT NOT NULL DEFAULT ''")
-
-            val ids = db.query("SELECT id FROM ConversationEntity").use { cursor ->
-                buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
-            }
-            var filled = 0
-            ids.forEach { id ->
-                val preview = runCatching { previewOf(db, id) }
-                    .onFailure { Log.w(TAG, "migrate: skip conversation $id", it) }
-                    .getOrNull()
-                    .orEmpty()
-                if (preview.isNotEmpty()) {
-                    db.execSQL("UPDATE ConversationEntity SET preview = ? WHERE id = ?", arrayOf(preview, id))
-                    filled++
-                }
-            }
-            Log.i(TAG, "migrate: migrate from 34 to 35 success ($filled/${ids.size} previews)")
+            addConversationPreviews(db)
+            Log.i(TAG, "migrate: migrate from 34 to 35 success")
         } finally {
             DatabaseMigrationTracker.onMigrationEnd()
         }
     }
 
-    private fun previewOf(db: SupportSQLiteDatabase, conversationId: String): String {
+}
+
+/** Shared by upstream v34 and fork v35 upgrades; existing preview values are left intact. */
+internal fun addConversationPreviews(db: SupportSQLiteDatabase) {
+    val hasPreview = db.query("PRAGMA table_info(`ConversationEntity`)").use { cursor ->
+        val name = cursor.getColumnIndexOrThrow("name")
+        var found = false
+        while (cursor.moveToNext()) if (cursor.getString(name) == "preview") found = true
+        found
+    }
+    if (hasPreview) return
+    db.execSQL("ALTER TABLE `ConversationEntity` ADD COLUMN `preview` TEXT NOT NULL DEFAULT ''")
+    val ids = db.query("SELECT id FROM ConversationEntity").use { cursor ->
+        buildList { while (cursor.moveToNext()) add(cursor.getString(0)) }
+    }
+    ids.forEach { id ->
+        val preview = runCatching { previewOf(db, id) }
+            .onFailure { Log.w(TAG, "migrate: skip conversation $id", it) }
+            .getOrNull().orEmpty()
+        if (preview.isNotEmpty()) {
+            db.execSQL("UPDATE ConversationEntity SET preview = ? WHERE id = ?", arrayOf(preview, id))
+        }
+    }
+}
+
+private fun previewOf(db: SupportSQLiteDatabase, conversationId: String): String {
         // 最新的节点在前，每个节点取当前选中的那条消息
         val messages = db.query(
             "SELECT messages, select_index FROM message_node WHERE conversation_id = ? " +
@@ -64,9 +74,8 @@ val Migration_34_35 = object : Migration(34, 35) {
         return conversationPreview(messages.asSequence()).replaceLoneSurrogates()
     }
 
-    private fun decodeMessages(json: String): List<UIMessage>? =
+private fun decodeMessages(json: String): List<UIMessage>? =
         runCatching { JsonInstant.decodeFromString<List<UIMessage>>(json) }.getOrNull()
             // 旧版本写入的落单代理字符可能吞掉了引号或反斜杠，还原后再试一次
             ?: runCatching { JsonInstant.decodeFromString<List<UIMessage>>(json.splitSqliteMergedSurrogates()) }
                 .getOrNull()
-}

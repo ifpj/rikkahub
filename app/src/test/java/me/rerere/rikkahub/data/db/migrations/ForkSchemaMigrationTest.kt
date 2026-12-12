@@ -4,6 +4,8 @@ import kotlinx.serialization.json.JsonObject
 
 import android.database.Cursor
 import androidx.sqlite.db.SupportSQLiteDatabase
+import me.rerere.ai.ui.UIMessage
+import me.rerere.rikkahub.utils.JsonInstant
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -17,6 +19,34 @@ import java.sql.DriverManager
 
 /** Execute the actual migrations against both shipped schema lineages, without touching user data. */
 class ForkSchemaMigrationTest {
+    @Test
+    fun `fork v35 preserves primary storage and backfills conversation previews`() {
+        database(schema(35)).use { connection ->
+            val db = adapter(connection)
+            db.execSQL("INSERT INTO workspaces (id, name, root, shell_status, created_at, updated_at, mount_shared_storage) VALUES ('ws', 'keep', 'root', 'READY', 1, 1, 1)")
+            db.execSQL("INSERT INTO ConversationEntity (id, title, nodes, create_at, update_at) VALUES ('chat', 'keep', '[]', 1, 1)")
+            db.execSQL("INSERT INTO message_node VALUES ('msg', 'chat', 0, ?, 0)", arrayOf(JsonInstant.encodeToString(listOf(UIMessage.assistant("Migration preview")))))
+            Migration_35_36.migrate(db)
+            Migration_35_36.migrate(db)
+            assertCanonical(connection)
+            assertEquals("1", scalar(connection, "SELECT mount_shared_storage FROM workspaces"))
+            assertEquals("Migration preview", scalar(connection, "SELECT preview FROM ConversationEntity"))
+        }
+    }
+
+    @Test
+    fun `upstream v35 keeps existing previews and adds only the missing preference`() {
+        val upstream = Json.parseToJsonElement(checkNotNull(javaClass.getResource("/upstream-35.json")).readText())
+            .jsonObject.getValue("database").jsonObject
+        database(upstream).use { connection ->
+            val db = adapter(connection)
+            db.execSQL("INSERT INTO ConversationEntity (id, title, nodes, create_at, update_at, preview) VALUES ('chat', 'keep', '[]', 1, 1, 'Existing preview')")
+            Migration_35_36.migrate(db)
+            assertCanonical(connection)
+            assertEquals("Existing preview", scalar(connection, "SELECT preview FROM ConversationEntity"))
+        }
+    }
+
     @Test
     fun `fork v31 preserves chat and storage settings and matches canonical schema`() {
         migrateAndVerify(legacySchema(), fork = true)
@@ -37,6 +67,7 @@ class ForkSchemaMigrationTest {
         database(schema(32)).use { connection ->
             Migration_32_33.migrate(adapter(connection))
             Migration_33_35.migrate(adapter(connection))
+            Migration_35_36.migrate(adapter(connection))
             assertCanonical(connection)
         }
     }
@@ -48,6 +79,7 @@ class ForkSchemaMigrationTest {
             db.execSQL("INSERT INTO workspaces (id, name, root, shell_status, created_at, updated_at, mount_shared_storage) VALUES ('ws', 'keep', 'root', 'READY', 1, 1, 1)")
             Migration_33_35.migrate(db)
             Migration_33_35.migrate(db)
+            Migration_35_36.migrate(adapter(connection))
             assertCanonical(connection)
             assertEquals("1", scalar(connection, "SELECT mount_shared_storage FROM workspaces"))
         }
@@ -58,7 +90,9 @@ class ForkSchemaMigrationTest {
         database(schema(34)).use { connection ->
             val db = adapter(connection)
             db.execSQL("INSERT INTO workspaces (id, name, root, shell_status, created_at, updated_at, storage_mounts) VALUES ('ws', 'keep', 'root', 'READY', 1, 1, '[{\"path\":\"/storage/emulated/10/Download\",\"writable\":true}]')")
-            Migration_34_35.migrate(db)
+            // Exercise the same SQL as Migration_34_35 without its Android-only logging wrapper.
+            addConversationPreviews(db)
+            Migration_35_36.migrate(adapter(connection))
             assertCanonical(connection)
             assertEquals("[{\"path\":\"/storage/emulated/10/Download\",\"writable\":true}]", scalar(connection, "SELECT storage_mounts FROM workspaces"))
         }
@@ -70,6 +104,7 @@ class ForkSchemaMigrationTest {
             val db = adapter(connection)
             db.execSQL("ALTER TABLE workspaces DROP COLUMN storage_mounts")
             Migration_33_35.migrate(db)
+            Migration_35_36.migrate(adapter(connection))
             assertCanonical(connection)
         }
     }
@@ -94,6 +129,7 @@ class ForkSchemaMigrationTest {
             Migration_31_33.migrate(db)
             Migration_31_33.migrate(db)
             Migration_33_35.migrate(db)
+            Migration_35_36.migrate(adapter(connection))
             assertCanonical(connection)
             assertEquals("{\"keep\":true}", scalar(connection, "SELECT config FROM ConversationEntity"))
             assertEquals(if (fork) "1" else "0", scalar(connection, "SELECT mount_shared_storage FROM workspaces"))
@@ -104,8 +140,8 @@ class ForkSchemaMigrationTest {
     }
 
     private fun assertCanonical(actual: Connection) {
-        database(schema(35)).use { expected ->
-            schema(35).getValue("entities").jsonArray.forEach { entity ->
+        database(schema(36)).use { expected ->
+            schema(36).getValue("entities").jsonArray.forEach { entity ->
                 val name = entity.jsonObject.getValue("tableName").jsonPrimitive.content
                 listOf("table_info", "foreign_key_list", "index_list").forEach { pragma ->
                     fun shape(connection: Connection) = rows(connection, "PRAGMA $pragma(`$name`)")
@@ -154,20 +190,25 @@ class ForkSchemaMigrationTest {
         javaClass.classLoader, arrayOf(SupportSQLiteDatabase::class.java),
     ) { _, method, args ->
         when (method.name) {
-            "execSQL" -> connection.createStatement().use {
+            "execSQL" -> {
                 val sql = args!![0] as String
                 if (forceRebuild && "DROP COLUMN" in sql) error("Simulate older SQLite")
-                it.execute(sql)
+                connection.prepareStatement(sql).use { statement ->
+                    (args.getOrNull(1) as? Array<*>)?.forEachIndexed { index, value -> statement.setObject(index + 1, value) }
+                    statement.execute()
+                }
                 null
             }
             "query" -> {
-                val statement = connection.createStatement()
-                val result = statement.executeQuery(args!![0] as String)
+                val statement = connection.prepareStatement(args!![0] as String)
+                (args.getOrNull(1) as? Array<*>)?.forEachIndexed { index, value -> statement.setObject(index + 1, value) }
+                val result = statement.executeQuery()
                 Proxy.newProxyInstance(javaClass.classLoader, arrayOf(Cursor::class.java)) { _, m, a ->
                     when (m.name) {
                         "moveToNext", "moveToFirst" -> result.next()
                         "getColumnIndex", "getColumnIndexOrThrow" -> result.findColumn(a!![0] as String) - 1
                         "getString" -> result.getString((a!![0] as Int) + 1)
+                        "getInt" -> result.getInt((a!![0] as Int) + 1)
                         "close" -> { result.close(); statement.close(); null }
                         else -> error("Unexpected cursor method: ${m.name}")
                     }

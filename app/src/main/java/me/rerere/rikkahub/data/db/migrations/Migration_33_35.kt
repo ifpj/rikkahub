@@ -8,12 +8,7 @@ val Migration_33_35 = object : Migration(33, 35) {
     override fun migrate(db: SupportSQLiteDatabase) = reconcileStorageAndMessageIndex(db)
 }
 
-/** Upstream v34 has storage_mounts but no fork-wide primary-storage switch. */
-val Migration_34_35 = object : Migration(34, 35) {
-    override fun migrate(db: SupportSQLiteDatabase) = reconcileStorageAndMessageIndex(db)
-}
-
-private fun reconcileStorageAndMessageIndex(db: SupportSQLiteDatabase) {
+internal fun reconcileStorageAndMessageIndex(db: SupportSQLiteDatabase) {
     val columns = mutableSetOf<String>()
     db.query("PRAGMA table_info(`workspaces`)").use { cursor ->
         val name = cursor.getColumnIndexOrThrow("name")

@@ -405,7 +405,8 @@ class ChatService(
             AssistantSelectionTarget.APP -> appSettings
             AssistantSelectionTarget.WEB -> settingsStore.webSettingsFlow.first()
         }
-        val assistant = assistantId?.let { currentSettings.getAssistantById(it) } ?: currentSettings.getCurrentAssistant()
+        val assistant =
+            assistantId?.let { currentSettings.getAssistantById(it) } ?: currentSettings.getCurrentAssistant()
         return Conversation.ofId(
             id = conversationId,
             assistantId = assistant.id,
